@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Certificate Expiration Monitoring &amp; Reporting — Demonstration</title>
+  <meta name="description" content="Illustrative enterprise PKI/TLS certificate expiration monitoring and reporting system — discovery, inventory, scanning, tiered alerting, and reporting in PowerShell, Python, MS SQL, Splunk, and multi-cloud (AWS ACM, Azure Key Vault, GCP). A reusable work-sample template." />
+  <style>
+    :root{--bg:#0a0f1c;--bg-2:#0e1626;--panel:rgba(255,255,255,0.04);--panel-border:rgba(120,160,220,0.16);--text:#eaf0fb;--text-soft:#a9b7cf;--text-mute:#6f7f9c;--accent:#58a6ff;--accent-2:#7cc4ff;--accent-deep:#1d4ed8;--green:#4ade80;--amber:#fbbf24;--orange:#fb923c;--red:#f87171;--radius:14px;--max:1080px;--mono:'JetBrains Mono','SF Mono',Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+    a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-2)}
+    code,pre{font-family:var(--mono)}
+    .topbar{position:sticky;top:0;z-index:30;background:rgba(10,15,28,.8);backdrop-filter:blur(12px);border-bottom:1px solid var(--panel-border)}
+    .topbar-inner{max-width:var(--max);margin:0 auto;height:60px;padding:0 24px;display:flex;align-items:center;gap:14px}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:600}
+    .brand-badge{width:34px;height:34px;border-radius:8px;background:#fff;color:#16202f;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:-1px}
+    .brand small{display:block;font-size:.66rem;color:var(--text-mute);font-weight:500;letter-spacing:.05em}
+    .btn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:9px;font-size:.85rem;font-weight:600;border:1px solid var(--panel-border);color:var(--text-soft)}
+    .btn:hover{color:#fff;background:rgba(255,255,255,.06)}
+    .wrap{max-width:var(--max);margin:0 auto;padding:clamp(32px,6vw,64px) 24px 80px}
+    .page-head{margin-bottom:40px}
+    .eyebrow{text-transform:uppercase;letter-spacing:.2em;font-size:.72rem;font-weight:600;color:var(--accent)}
+    .page-head h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;letter-spacing:-.02em;margin:12px 0 10px}
+    .page-head p.sub{color:var(--text-soft);font-size:1.05rem}
+    .divider{width:52px;height:3px;background:var(--accent);border-radius:2px;margin-top:18px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:44px}
+    .stat{padding:22px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border);text-align:center}
+    .stat .num{display:block;font-size:2rem;font-weight:700;line-height:1;margin-bottom:8px}
+    .stat .num.accent{background:linear-gradient(120deg,var(--accent-2),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .stat .lbl{font-size:.82rem;color:var(--text-soft)}
+    .block{margin-bottom:52px}
+    .block-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .block-head svg{color:var(--accent)}.block-head h2{font-size:1.3rem;font-weight:700}
+    .intro{color:var(--text-soft);font-size:.92rem;margin-bottom:20px;max-width:840px}
+    .card{padding:20px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border)}
+    /* env */
+    .company{padding:26px}
+    .company-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+    .company-logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#22d3ee,#1d4ed8);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .company-head h3{font-size:1.15rem;font-weight:650}.company-tag{font-size:.88rem;color:var(--text-mute)}
+    .company-details{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-bottom:18px}
+    .di{display:flex;flex-direction:column;gap:2px}.dk{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}.di span:last-child{font-size:.88rem;color:var(--text-soft)}
+    .svc-strip{display:flex;flex-wrap:wrap;gap:7px;border-top:1px solid var(--panel-border);padding-top:16px}
+    .svc-badge{font-family:var(--mono);font-size:.74rem;padding:3px 9px;border-radius:6px;background:rgba(88,166,255,.08);border:1px solid var(--panel-border);color:var(--accent-2)}
+    /* arch diagram */
+    .arch{padding:22px;overflow-x:auto}
+    .arch svg{display:block;margin:0 auto;min-width:760px}
+    .arch-cap{font-size:.78rem;color:var(--text-mute);text-align:center;margin-top:12px}
+    /* generic tier cards grid */
+    .tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .tier-card{padding:18px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-border)}
+    .tier-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .tier-id{font-family:var(--mono);font-weight:700;color:var(--accent);font-size:.9rem}
+    .tier-card h5{font-size:.92rem;font-weight:650;margin-bottom:6px}
+    .tier-card p{font-size:.8rem;color:var(--text-soft);line-height:1.5}
+    /* table */
+    .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .filters .fl{font-size:.8rem;color:var(--text-mute)}
+    .fbtn{padding:6px 12px;border-radius:8px;font-size:.8rem;cursor:pointer;color:var(--text-soft);background:transparent;border:1px solid var(--panel-border)}
+    .fbtn:hover{color:var(--text);background:rgba(255,255,255,.05)}.fbtn.active{color:#fff;background:rgba(88,166,255,.18);border-color:var(--accent)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--panel-border);border-radius:var(--radius)}
+    table{width:100%;border-collapse:collapse;min-width:820px}
+    thead th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-mute);padding:11px 12px;border-bottom:1px solid var(--panel-border);background:rgba(255,255,255,.02)}
+    tbody td{padding:11px 12px;font-size:.84rem;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+    .cid{font-family:var(--mono);font-size:.8rem;color:var(--accent)}
+    .cname{font-weight:600;color:var(--text)}
+    .src-badge{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:6px;background:rgba(88,166,255,.1);color:var(--accent-2)}
+    .svc{font-size:.78rem;color:var(--text-mute)}
+    .dte{font-family:var(--mono);font-weight:600}
+    .sev{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:.68rem;font-weight:700;letter-spacing:.03em}
+    .sev-crit{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.35)}
+    .sev-high{background:rgba(251,146,60,.14);color:#fdba74;border:1px solid rgba(251,146,60,.35)}
+    .sev-med{background:rgba(251,191,36,.14);color:#fcd34d;border:1px solid rgba(251,191,36,.35)}
+    .sev-low{background:rgba(74,222,128,.12);color:#86efac;border:1px solid rgba(74,222,128,.3)}
+    .sev-ok{background:rgba(148,163,184,.12);color:#cbd5e1;border:1px solid rgba(148,163,184,.3)}
+    .row-main{cursor:pointer;transition:background .15s}.row-main:hover{background:rgba(88,166,255,.05)}
+    .exp-cell{text-align:center;color:var(--text-mute);width:32px}
+    .detail-row td{background:rgba(0,0,0,.2)}
+    .exp{padding:8px 4px;display:grid;gap:16px}
+    .exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .exp b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:6px}
+    .exp p{font-size:.85rem;color:var(--text-soft)}
+    .cfg{margin:0 0 0 18px}.cfg li{font-size:.82rem;color:var(--text-soft);margin-bottom:5px}
+    .cfg code,.exp code{font-family:var(--mono);font-size:.78rem;color:var(--accent-2)}
+    .ev-tags{display:flex;flex-wrap:wrap;gap:6px}
+    .ev-tag{font-size:.74rem;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid var(--panel-border);color:var(--text-soft)}
+    .note{font-size:.8rem;color:var(--text-mute);margin-top:12px;text-align:center}
+    /* code tabs */
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .tab{padding:7px 14px;border-radius:8px;font-size:.82rem;font-weight:500;cursor:pointer;color:var(--text-soft);background:transparent;border:1px solid var(--panel-border)}
+    .tab:hover{color:var(--text);background:rgba(255,255,255,.05)}.tab.active{color:#fff;background:rgba(88,166,255,.18);border-color:var(--accent)}
+    .panel{border:1px solid var(--panel-border);border-radius:var(--radius);overflow:hidden;background:var(--bg-2)}
+    .panel-meta{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--panel-border);background:rgba(255,255,255,.02);flex-wrap:wrap}
+    .panel-tag{font-family:var(--mono);font-size:.72rem;color:var(--accent);background:rgba(88,166,255,.1);padding:2px 8px;border-radius:6px}
+    .panel-desc{font-size:.82rem;color:var(--text-soft)}
+    pre.code{padding:16px;overflow-x:auto;font-size:.8rem;line-height:1.6;color:#cdd9ec}
+    pre.code .cmt{color:var(--text-mute)}
+    /* process steps */
+    .steps{display:grid;gap:12px}
+    .step{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-border)}
+    .step-num{flex-shrink:0;width:30px;height:30px;border-radius:8px;background:rgba(88,166,255,.15);color:var(--accent-2);font-weight:700;font-family:var(--mono);display:flex;align-items:center;justify-content:center;font-size:.9rem}
+    .step-body h5{font-size:.9rem;font-weight:650;margin-bottom:3px}
+    .step-body p{font-size:.82rem;color:var(--text-soft)}
+    /* funnel */
+    .funnel{padding:22px}
+    .funnel svg{display:block;margin:0 auto;max-width:100%}
+    .funnel-cap{font-size:.78rem;color:var(--text-mute);text-align:center;margin-top:10px}
+    /* csv / report */
+    .out-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .out{padding:20px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border)}
+    .out h4{font-size:.95rem;font-weight:650;margin-bottom:8px;display:flex;align-items:center;gap:8px}.out p{font-size:.84rem;color:var(--text-soft)}
+    .out .fname{font-family:var(--mono);font-size:.74rem;color:var(--accent-2);margin:8px 0}
+    .csv-wrap{overflow-x:auto;border:1px solid var(--panel-border);border-radius:10px;margin-top:10px}
+    table.csv{min-width:520px}table.csv td,table.csv th{font-family:var(--mono);font-size:.72rem;padding:7px 9px}
+    .rlist{margin:10px 0 0 0;list-style:none}.rlist li{font-size:.82rem;color:var(--text-soft);padding:4px 0;display:flex;gap:8px}.rlist li::before{content:"▸";color:var(--accent)}
+    /* outcomes */
+    .out-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .oc{padding:20px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-border)}
+    .oc h4{font-size:.95rem;font-weight:650;margin-bottom:8px}.oc p{font-size:.84rem;color:var(--text-soft)}
+    .foot{margin-top:40px;padding:20px;border:1px dashed var(--panel-border);border-radius:10px;font-size:.82rem;color:var(--text-mute)}
+    @media (max-width:860px){.stats,.company-details,.tier-grid,.exp-grid,.out-cards,.out-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-badge">SS</span><span>Steven Smith<small>Certificate Expiration Monitoring · Demonstration</small></span></div>
+    <a class="btn" id="repo-link" href="#" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+  </div></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <span class="eyebrow">Work-sample template</span>
+      <h1>Digital Certificate Expiration Monitoring &amp; Reporting</h1>
+      <p class="sub">Enterprise PKI/TLS certificate discovery, inventory, scanning, tiered alerting &amp; reporting — engineered to cut alert fatigue and prevent expiry outages</p>
+      <div class="divider"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0 0-9h-1.8A7 7 0 1 0 4 15.7"/></svg><h2>Environment Overview</h2></div>
+      <div class="card company" id="env"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg><h2>System Architecture</h2></div>
+      <p class="intro">A single pipeline: distributed <strong>scanners</strong> (PowerShell + Python) discover certificates across on-prem endpoints and cloud providers, write them to a central <strong>MS SQL inventory</strong>, which feeds <strong>Splunk</strong> dashboards and tiered alerts, and rolls up into <strong>Excel / executive reports</strong>.</p>
+      <div class="card arch" id="arch"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="M21 3v6h-6"/></svg><h2>Severity Tiers &amp; Routing</h2></div>
+      <p class="intro">Days-to-expiry is combined with business criticality to assign a severity tier. Each tier has a defined channel, owner SLA, and escalation path — so a two-day expiry on a payments endpoint never lands in the same bucket as a 90-day dev cert.</p>
+      <div class="tier-grid" id="tiers"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><h2>Certificate Inventory</h2></div>
+      <p class="intro">A unified inventory of every discovered certificate across on-prem and cloud, deduplicated by fingerprint. Filter by severity tier; click any row for SANs, key details, scan metadata, notification status, and remediation.</p>
+      <div class="filters" id="filters"></div>
+      <div class="table-wrap"><table><thead><tr><th>Common Name</th><th>Source / Host</th><th>Issuer</th><th>Expiry</th><th>Days</th><th>Tier</th><th>Owner</th><th></th></tr></thead><tbody id="cert-body"></tbody></table></div>
+      <p class="note">Click any row to expand SANs, key algorithm, scan metadata, notification status, and remediation.</p>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><h2>Discovery &amp; Scanning — Code</h2></div>
+      <p class="intro">The automation core. The same expiry checks run from Windows (PowerShell over cert stores + IIS bindings), from Linux/containers (Python TLS scanner with de-duplication and a suppression window), and ad-hoc via <code>openssl</code>. Cloud-managed certificates are pulled straight from AWS ACM, Azure Key Vault, and GCP.</p>
+      <div class="tabs" id="scan-tabs"></div><div class="panel" id="scan-panel"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><h2>Certificate Inventory Database (MS SQL)</h2></div>
+      <p class="intro">MS SQL is the system of record. The schema stores one row per unique certificate (keyed by thumbprint) plus notification state; reporting queries drive the 30/60/90-day rollups, and a tiering + suppression query is what actually reduces alert volume.</p>
+      <div class="tabs" id="sql-tabs"></div><div class="panel" id="sql-panel"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 9l-6 6-4-4-3 3"/></svg><h2>Splunk Detection &amp; Alerting</h2></div>
+      <p class="intro">The SQL inventory is indexed into Splunk. SPL searches classify certificates by lead time, a saved search fires tiered alerts on a schedule, and a dashboard gives operations and leadership a single expiry pane.</p>
+      <div class="tabs" id="splunk-tabs"></div><div class="panel" id="splunk-panel"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><h2>Alert-Fatigue Reduction Methodology</h2></div>
+      <p class="intro">Before this system, every scan re-notified on every certificate, every run — thousands of duplicate emails a week that teams learned to ignore. The methodology below turns that firehose into a small number of actionable, correctly-routed alerts.</p>
+      <div class="steps" id="steps"></div>
+      <div class="card funnel" id="funnel" style="margin-top:20px"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0 0-9h-1.8A7 7 0 1 0 4 15.7"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg><h2>Multi-Cloud Automated Discovery (IaC)</h2></div>
+      <p class="intro">Cloud-managed certificates are discovered natively and on a schedule. Short, correct infrastructure-as-code examples: an AWS EventBridge + Lambda ACM checker, an Azure Bicep automation over Key Vault, and a GCP Cloud Scheduler + Cloud Function.</p>
+      <div class="tabs" id="iac-tabs"></div><div class="panel" id="iac-panel"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><h2>Reporting Artifacts</h2></div>
+      <p class="intro">The inventory rolls up into two operational artifacts: an Excel expiry dashboard for weekly review, and a certificate inventory CSV exported nightly from MS SQL for archival and downstream tooling.</p>
+      <div class="out-cards" id="reports"></div>
+    </section>
+
+    <section class="block"><div class="block-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><h2>Key Learning Outcomes</h2></div>
+      <div class="out-grid" id="outcomes"></div>
+    </section>
+
+    <div class="foot" id="foot"></div>
+  </main>
+
+  <script>
+    const REPO_URL="https://github.com/SmittyStuff/certificate-expiration-monitoring-demo";
+    document.getElementById('repo-link').href=REPO_URL;
+    const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+    const codeHtml=s=>esc(s).replace(/(#[^\n]*|--[^\n]*)/g,'<span class="cmt">$1</span>');
+
+    // ── data ──
+    const stats=[
+      {n:'1,240',l:'Endpoints Monitored'},
+      {n:'3,180',l:'Certificates Tracked'},
+      {n:'74%',l:'Alert-Noise Reduction'},
+      {n:'45 days',l:'Median Lead Time',a:true},
+    ];
+
+    const env={name:"Enterprise PKI / TLS Certificate Estate",tag:"Illustrative hybrid environment — on-prem, private PKI, and multi-cloud",details:[
+      ["Scope","Public TLS, internal PKI, load balancers, IIS/Apache/Nginx, VPN, email, IoT"],
+      ["On-Prem Sources","Windows certificate stores, IIS bindings, remote TLS endpoints (host list)"],
+      ["Cloud Sources","AWS Certificate Manager (ACM), Azure Key Vault, GCP (Google-managed certs)"],
+      ["Data Platform","MS SQL Server inventory → Splunk indexing, dashboards & alerts"],
+      ["Automation","PowerShell + Python scanners, T-SQL reporting, SPL, multi-cloud IaC"],
+      ["Objective","Centralize discovery → inventory → scan → tier → route → renew → verify"],
+    ],services:["PowerShell","Python","MS SQL","Splunk","Excel","AWS ACM","Azure Key Vault","GCP","OpenSSL","ServiceNow"]};
+
+    const tiers=[
+      {id:"CRITICAL",window:"≤ 7 days or expired",chan:"Page on-call + ServiceNow P1",desc:"Imminent or active outage risk. Pages the platform on-call, opens a P1, and escalates to the service owner and their manager immediately."},
+      {id:"HIGH",window:"≤ 14 days",chan:"ServiceNow P2 + team channel",desc:"Renewal must be scheduled now. Routed to the owning team's queue and chat channel with a 48-hour acknowledgement SLA."},
+      {id:"MEDIUM",window:"≤ 30 days",chan:"Weekly digest + ticket",desc:"On the renewal runway. Appears in the weekly owner digest and a low-priority ticket; auto-renew-eligible certs are flagged."},
+      {id:"LOW",window:"≤ 90 days",chan:"Dashboard only",desc:"Tracked but not actioned. Visible on the Splunk dashboard and Excel report; no notification is sent to avoid noise."},
+      {id:"OK",window:"> 90 days",chan:"Inventory only",desc:"Healthy. Counted in the estate and trend charts; suppressed from all alerting channels entirely."},
+    ];
+
+    // today = 2026-07-28 (illustrative)
+    const certs=[
+      {cn:"api.acme-corp.example",src:"AWS ACM",host:"alb-prod-api (us-east-1)",issuer:"Amazon RSA 2048 M02",expiry:"2026-07-30",days:2,tier:"CRITICAL",owner:"Platform",sans:"api.acme-corp.example, api-internal.acme-corp.example",key:"RSA 2048 · SHA-256",serial:"0a:3f:...:c1",lastScan:"2026-07-28 02:00 UTC",notif:"Paged on-call 07-28; P1 INC0198432 open; owner acknowledged.",rem:"Auto-renew enabled in ACM but DNS validation CNAME missing on api-internal SAN — add CNAME to re-validate, then ACM reissues automatically."},
+      {cn:"legacy-app.acme-corp.example",src:"Internal PKI",host:"win-legacy-07 (IIS)",issuer:"ACME Legacy Issuing CA (SHA-1)",expiry:"2026-07-24",days:-4,tier:"CRITICAL",owner:"Legacy Apps",sans:"legacy-app.acme-corp.example",key:"RSA 2048 · SHA-1 (deprecated)",serial:"5e:11:...:9d",lastScan:"2026-07-28 02:04 UTC",notif:"EXPIRED — P1 INC0198310; escalated to owner + manager.",rem:"Certificate already expired. Issue replacement from the SHA-256 issuing CA, bind in IIS, and retire the SHA-1 chain. Track as an exception until renewed."},
+      {cn:"www.acme-corp.example",src:"DigiCert",host:"cloudfront-www",issuer:"DigiCert TLS RSA SHA256 2020 CA1",expiry:"2026-08-05",days:8,tier:"HIGH",owner:"Web",sans:"www.acme-corp.example, acme-corp.example",key:"RSA 2048 · SHA-256",serial:"0c:9a:...:44",lastScan:"2026-07-28 02:01 UTC",notif:"P2 SCTASK0044219 routed to Web team channel; ack pending.",rem:"Order renewal via DigiCert API, deploy to CloudFront distribution, and confirm SAN coverage for the apex domain before cutover."},
+      {cn:"vpn.acme-corp.example",src:"Internal PKI",host:"fw-vpn-01",issuer:"ACME Issuing CA 2",expiry:"2026-08-11",days:14,tier:"HIGH",owner:"Network",sans:"vpn.acme-corp.example",key:"ECDSA P-256 · SHA-256",serial:"7b:20:...:e2",lastScan:"2026-07-28 02:03 UTC",notif:"P2 routed to Network queue; change window requested.",rem:"Generate CSR on the firewall, sign via internal CA, and schedule a maintenance window — VPN reload drops active tunnels."},
+      {cn:"mail.acme-corp.example",src:"Let's Encrypt",host:"mx-01 / mx-02",issuer:"Let's Encrypt R3",expiry:"2026-08-20",days:23,tier:"MEDIUM",owner:"Messaging",sans:"mail.acme-corp.example, smtp.acme-corp.example, imap.acme-corp.example",key:"ECDSA P-256 · SHA-256",serial:"03:e8:...:71",lastScan:"2026-07-28 02:02 UTC",notif:"In weekly digest; auto-renew (certbot) eligible.",rem:"certbot renewal is scheduled; monitoring confirms the ACME challenge path is reachable. No manual action unless renewal fails twice."},
+      {cn:"payments.acme-corp.example",src:"Azure Key Vault",host:"appgw-payments (kv-acme-prod)",issuer:"GlobalSign Atlas R3",expiry:"2026-08-25",days:28,tier:"MEDIUM",owner:"Payments",sans:"payments.acme-corp.example",key:"RSA 3072 · SHA-256",serial:"11:44:...:af",lastScan:"2026-07-28 02:05 UTC",notif:"Weekly digest; PCI-scoped — flagged for change control.",rem:"Key Vault auto-rotation is on; verify the Application Gateway listener picks up the new version and PCI change ticket is filed."},
+      {cn:"db-cluster.acme-corp.example",src:"HashiCorp Vault",host:"pg-cluster (mTLS)",issuer:"Vault PKI Intermediate",expiry:"2026-08-27",days:30,tier:"MEDIUM",owner:"Data",sans:"db-cluster.acme-corp.example, node1.db.acme, node2.db.acme",key:"ECDSA P-256 · SHA-256",serial:"2f:aa:...:03",lastScan:"2026-07-28 02:06 UTC",notif:"Weekly digest; short-lived cert, rotates via Vault agent.",rem:"Vault agent handles rotation; alert is informational. Confirm all cluster nodes reloaded the new leaf without a rolling restart gap."},
+      {cn:"sso.acme-corp.example",src:"Internal PKI",host:"idp-01 (SAML signing)",issuer:"ACME Issuing CA 2",expiry:"2026-09-15",days:49,tier:"LOW",owner:"IAM",sans:"sso.acme-corp.example",key:"RSA 2048 · SHA-256",serial:"6d:c3:...:be",lastScan:"2026-07-28 02:07 UTC",notif:"Dashboard only — no notification sent.",rem:"Plan a coordinated rotation with relying parties; SAML metadata must be re-exchanged so signing-cert rollover doesn't break federation."},
+      {cn:"cdn.acme-corp.example",src:"GCP",host:"ext-lb (Google-managed)",issuer:"Google Trust Services WE1",expiry:"2026-10-30",days:94,tier:"OK",owner:"Platform",sans:"cdn.acme-corp.example, static.acme-corp.example",key:"ECDSA P-256 · SHA-256",serial:"88:0f:...:12",lastScan:"2026-07-28 02:08 UTC",notif:"Inventory only — suppressed from alerting.",rem:"Google-managed certificate renews automatically. No action; tracked for estate completeness and trend reporting."},
+      {cn:"iot-gateway.acme-corp.example",src:"Azure Key Vault",host:"iot-hub-gw (kv-acme-iot)",issuer:"DigiCert Global G2 TLS RSA SHA256",expiry:"2026-11-15",days:110,tier:"OK",owner:"IoT",sans:"iot-gateway.acme-corp.example",key:"RSA 2048 · SHA-256",serial:"4c:7e:...:a9",lastScan:"2026-07-28 02:09 UTC",notif:"Inventory only — suppressed from alerting.",rem:"Healthy. Confirm downstream IoT devices trust the full chain ahead of the next rotation cycle."},
+    ];
+    const tierOrder={CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3,OK:4};
+    const sevClass={CRITICAL:'sev-crit',HIGH:'sev-high',MEDIUM:'sev-med',LOW:'sev-low',OK:'sev-ok'};
+
+    const scanCode=[
+      {key:"powershell",title:"PowerShell",lang:"powershell",desc:"Enumerate Windows cert stores + IIS bindings, remotely check a host list's TLS expiry, and bulk-insert into the SQL inventory.",code:`# discover-certs.ps1 - on-prem discovery -> MS SQL inventory
+$SqlConn = "Server=sql-grc-01;Database=CertInventory;Integrated Security=SSPI"
+$rows = New-Object System.Collections.Generic.List[object]
+
+# 1. Local Windows certificate stores (LocalMachine\\My)
+Get-ChildItem Cert:\\LocalMachine\\My | ForEach-Object {
+    $rows.Add([pscustomobject]@{
+        CommonName = $_.GetNameInfo('SimpleName',$false)
+        Source     = "WinCertStore"; Host = $env:COMPUTERNAME
+        Issuer     = $_.Issuer; Thumbprint = $_.Thumbprint
+        NotAfter   = $_.NotAfter.ToUniversalTime()
+    })
+}
+
+# 2. IIS HTTPS bindings (maps certs -> the sites that actually serve them)
+Import-Module WebAdministration
+Get-WebBinding -Protocol https | ForEach-Object {
+    $hash = ($_.certificateHash)
+    $cert = Get-Item "Cert:\\LocalMachine\\My\\$hash" -ErrorAction SilentlyContinue
+    if ($cert) {
+        $rows.Add([pscustomobject]@{
+            CommonName = $cert.GetNameInfo('SimpleName',$false)
+            Source     = "IIS"; Host = $_.bindingInformation
+            Issuer     = $cert.Issuer; Thumbprint = $cert.Thumbprint
+            NotAfter   = $cert.NotAfter.ToUniversalTime()
+        })
+    }
+}
+
+# 3. Remote TLS endpoints from a host list (no agent required)
+Get-Content .\\hosts.txt | ForEach-Object {
+    $h,$p = $_.Split(':'); if (-not $p) { $p = 443 }
+    try {
+        $tcp = [System.Net.Sockets.TcpClient]::new($h,[int]$p)
+        $ssl = [System.Net.Security.SslStream]::new($tcp.GetStream(),$false,{$true})
+        $ssl.AuthenticateAsClient($h)
+        $c = [System.Security.Cryptography.X509Certificates.X509Certificate2]$ssl.RemoteCertificate
+        $rows.Add([pscustomobject]@{
+            CommonName = $c.GetNameInfo('SimpleName',$false)
+            Source     = "RemoteTLS"; Host = "$h\`:$p"
+            Issuer     = $c.Issuer; Thumbprint = $c.Thumbprint
+            NotAfter   = $c.NotAfter.ToUniversalTime()
+        })
+        $ssl.Dispose(); $tcp.Close()
+    } catch { Write-Warning "TLS check failed for $h\`:$p - $($_.Exception.Message)" }
+}
+
+# 4. Upsert into the SQL inventory (thumbprint is the natural key)
+$conn = New-Object System.Data.SqlClient.SqlConnection $SqlConn; $conn.Open()
+foreach ($r in $rows) {
+    $cmd = $conn.CreateCommand()
+    $cmd.CommandText = "EXEC dbo.usp_UpsertCertificate @cn,@src,@host,@issuer,@thumb,@notafter"
+    foreach ($p in @{cn=$r.CommonName;src=$r.Source;host=$r.Host;issuer=$r.Issuer;thumb=$r.Thumbprint;notafter=$r.NotAfter}.GetEnumerator()){
+        [void]$cmd.Parameters.AddWithValue("@$($p.Key)", $p.Value)
+    }
+    [void]$cmd.ExecuteNonQuery()
+}
+$conn.Close()
+Write-Host "Upserted $($rows.Count) certificates into CertInventory"`},
+      {key:"python",title:"Python (TLS scanner)",lang:"python",desc:"Scan a host list with ssl/socket, compute days-to-expiry, de-duplicate by fingerprint, apply a suppression window, and enrich to ServiceNow/email only when a tier actually needs it.",code:`#!/usr/bin/env python3
+"""tls_scan.py - concurrent TLS expiry scanner with de-dup + suppression."""
+import ssl, socket, hashlib, smtplib, datetime as dt
+from concurrent.futures import ThreadPoolExecutor
+from email.message import EmailMessage
+
+TODAY = dt.datetime.now(dt.timezone.utc)
+SUPPRESS_DAYS = 3          # do not re-alert on the same cert within this window
+_seen = set()             # fingerprints already handled this run (de-dup)
+
+def scan(host, port=443, timeout=5):
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False          # we still record the cert even if name mismatches
+    ctx.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((host, port), timeout) as sock:
+        with ctx.wrap_socket(sock, server_hostname=host) as tls:
+            der = tls.getpeercert(binary_form=True)
+            cert = tls.getpeercert()
+    not_after = dt.datetime.strptime(
+        cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=dt.timezone.utc)
+    fp = hashlib.sha256(der).hexdigest()      # stable fingerprint = de-dup key
+    return {
+        "host": f"{host}:{port}",
+        "cn": dict(x[0] for x in cert["subject"]).get("commonName", host),
+        "fingerprint": fp,
+        "not_after": not_after,
+        "days": (not_after - TODAY).days,
+    }
+
+def tier(days):
+    if days <= 7:  return "CRITICAL"
+    if days <= 14: return "HIGH"
+    if days <= 30: return "MEDIUM"
+    if days <= 90: return "LOW"
+    return "OK"
+
+def already_notified(fp, days):
+    """Suppression: skip if the SAME cert was alerted inside the window and
+    hasn't crossed into a more severe tier since. Reads last_notified_tier
+    from the SQL inventory (omitted here for brevity)."""
+    last = get_last_notification(fp)          # -> {"when": dt, "tier": str} or None
+    if not last:
+        return False
+    fresh = (TODAY - last["when"]).days < SUPPRESS_DAYS
+    return fresh and tier(days) == last["tier"]   # escalation always breaks suppression
+
+def enrich_and_alert(rec):
+    fp, days, t = rec["fingerprint"], rec["days"], tier(rec["days"])
+    if fp in _seen:                 return "dedup"      # same cert on multiple hosts
+    _seen.add(fp)
+    if t in ("LOW", "OK"):          return "dashboard"  # tracked, never paged
+    if already_notified(fp, days):  return "suppressed" # inside quiet window
+    payload = {**rec, "tier": t,
+               "summary": f"[{t}] {rec['cn']} expires in {days}d ({rec['host']})"}
+    open_servicenow(payload, priority={"CRITICAL":1,"HIGH":2,"MEDIUM":3}[t])
+    if t == "CRITICAL":
+        send_email(payload)          # page on-call for criticals only
+    return "alerted"
+
+def main(hosts):
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        results = list(pool.map(lambda h: safe_scan(h), hosts))
+    outcomes = [enrich_and_alert(r) for r in results if r]
+    counts = {o: outcomes.count(o) for o in set(outcomes)}
+    print(f"scanned={len(results)} outcomes={counts}")   # e.g. alerted=6 suppressed=41 ...
+
+if __name__ == "__main__":
+    main(open("hosts.txt").read().split())`},
+      {key:"openssl",title:"openssl (Bash)",lang:"bash",desc:"Ad-hoc, dependency-free endpoint checks — the one-liners engineers reach for to confirm a single host's notAfter.",code:`#!/usr/bin/env bash
+# Quick TLS expiry checks with openssl - no agent, no SDK.
+
+HOST=api.acme-corp.example; PORT=443
+
+# 1. Print the notAfter date for a live endpoint (SNI-aware)
+echo | openssl s_client -servername "$HOST" -connect "$HOST:$PORT" 2>/dev/null \\
+  | openssl x509 -noout -enddate
+# notAfter=Jul 30 12:00:00 2026 GMT
+
+# 2. Exit non-zero if the cert expires within 14 days (CI / cron gate)
+if ! echo | openssl s_client -servername "$HOST" -connect "$HOST:$PORT" 2>/dev/null \\
+     | openssl x509 -noout -checkend $((14*86400)); then
+  echo "WARN: $HOST expires within 14 days"
+fi
+
+# 3. Days-to-expiry for a whole host list -> CSV the inventory can ingest
+while read -r h; do
+  end=$(echo | openssl s_client -servername "$h" -connect "$h:443" 2>/dev/null \\
+        | openssl x509 -noout -enddate | cut -d= -f2)
+  days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+  echo "$h,$end,$days"
+done < hosts.txt
+
+# 4. Inspect an offline certificate file (SANs + validity)
+openssl x509 -in server.crt -noout -subject -enddate -ext subjectAltName`},
+      {key:"aws",title:"AWS CLI (ACM)",lang:"bash",desc:"Discover cloud-managed certificates in AWS Certificate Manager across regions, with their expiry.",code:`#!/usr/bin/env bash
+# Discover ACM certificates and their expiry across all regions.
+for region in $(aws ec2 describe-regions --query 'Regions[].RegionName' --output text); do
+  for arn in $(aws acm list-certificates --region "$region" \\
+       --query 'CertificateSummaryList[].CertificateArn' --output text); do
+    aws acm describe-certificate --region "$region" --certificate-arn "$arn" \\
+      --query 'Certificate.{CN:DomainName,NotAfter:NotAfter,Status:Status,InUse:InUseBy[0],Renewal:RenewalEligibility}' \\
+      --output json
+  done
+done | jq -s '.'   # collect into a single JSON array for the loader
+
+# Same idea, one region, table view:
+aws acm list-certificates --region us-east-1 \\
+  --query 'CertificateSummaryList[].[DomainName,NotAfter,Status]' --output table`},
+      {key:"azure",title:"az CLI (Key Vault)",lang:"bash",desc:"Discover Azure Key Vault certificates and their expiry across every vault in the subscription.",code:`#!/usr/bin/env bash
+# Discover Azure Key Vault certificates and expiry across all vaults.
+for vault in $(az keyvault list --query '[].name' -o tsv); do
+  az keyvault certificate list --vault-name "$vault" \\
+    --query "[].{Name:name, NotAfter:attributes.expires, Enabled:attributes.enabled}" \\
+    -o json | jq --arg v "$vault" 'map(. + {vault:$v})'
+done | jq -s 'add'
+
+# Google Cloud (gcloud) equivalent for GCP-managed certs:
+# gcloud certificate-manager certificates list \\
+#   --format="table(name, expireTime, managed.state)"`},
+    ];
+
+    const sqlCode=[
+      {key:"schema",title:"Table Schema",lang:"sql",desc:"One row per unique certificate (keyed by thumbprint) plus discovery and notification state.",code:`-- Certificate inventory: system of record for the estate.
+CREATE TABLE dbo.Certificate (
+    CertId            INT IDENTITY(1,1) PRIMARY KEY,
+    Thumbprint        CHAR(40)      NOT NULL UNIQUE,   -- natural key (SHA-1 fingerprint)
+    CommonName        NVARCHAR(256) NOT NULL,
+    SubjectAltNames   NVARCHAR(MAX) NULL,
+    Source            NVARCHAR(32)  NOT NULL,          -- WinCertStore | IIS | RemoteTLS | ACM | KeyVault | GCP
+    Host              NVARCHAR(256) NULL,
+    Issuer            NVARCHAR(256) NULL,
+    KeyAlgorithm      NVARCHAR(32)  NULL,              -- e.g. 'RSA 2048', 'ECDSA P-256'
+    NotBefore         DATETIME2     NULL,
+    NotAfter          DATETIME2     NOT NULL,
+    BusinessTier      TINYINT       NOT NULL DEFAULT 3,-- 1=critical asset ... 4=low (business criticality)
+    OwnerTeam         NVARCHAR(64)  NULL,
+    FirstSeen         DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME(),
+    LastScanned       DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME(),
+    IsActive          BIT           NOT NULL DEFAULT 1
+);
+
+-- Notification ledger: what we alerted on, when, and at what tier (drives suppression).
+CREATE TABLE dbo.CertNotification (
+    NotifId       BIGINT IDENTITY(1,1) PRIMARY KEY,
+    CertId        INT          NOT NULL REFERENCES dbo.Certificate(CertId),
+    NotifiedAtUtc DATETIME2    NOT NULL DEFAULT SYSUTCDATETIME(),
+    SeverityTier  VARCHAR(8)   NOT NULL,               -- CRITICAL | HIGH | MEDIUM
+    Channel       NVARCHAR(32) NOT NULL,               -- Page | ServiceNow | Email | Digest
+    Ticket        NVARCHAR(32) NULL
+);
+
+-- Computed days-to-expiry + severity in one place for reporting.
+CREATE OR ALTER VIEW dbo.vCertStatus AS
+SELECT c.*,
+       DATEDIFF(DAY, SYSUTCDATETIME(), c.NotAfter)          AS DaysToExpiry,
+       CASE
+         WHEN DATEDIFF(DAY, SYSUTCDATETIME(), c.NotAfter) <=  7 THEN 'CRITICAL'
+         WHEN DATEDIFF(DAY, SYSUTCDATETIME(), c.NotAfter) <= 14 THEN 'HIGH'
+         WHEN DATEDIFF(DAY, SYSUTCDATETIME(), c.NotAfter) <= 30 THEN 'MEDIUM'
+         WHEN DATEDIFF(DAY, SYSUTCDATETIME(), c.NotAfter) <= 90 THEN 'LOW'
+         ELSE 'OK'
+       END AS SeverityTier
+FROM dbo.Certificate c
+WHERE c.IsActive = 1;`},
+      {key:"reports",title:"Reporting Queries",lang:"sql",desc:"The 30/60/90-day rollups, by severity tier, and by owner — the numbers that drive the weekly report.",code:`-- Certs expiring within 30 / 60 / 90 days (single-pass buckets).
+SELECT
+  SUM(CASE WHEN DaysToExpiry <= 30 THEN 1 ELSE 0 END) AS Within30,
+  SUM(CASE WHEN DaysToExpiry <= 60 THEN 1 ELSE 0 END) AS Within60,
+  SUM(CASE WHEN DaysToExpiry <= 90 THEN 1 ELSE 0 END) AS Within90,
+  SUM(CASE WHEN DaysToExpiry <  0  THEN 1 ELSE 0 END) AS Expired
+FROM dbo.vCertStatus;
+
+-- Count by severity tier (feeds the dashboard donut).
+SELECT SeverityTier, COUNT(*) AS Certs
+FROM   dbo.vCertStatus
+GROUP  BY SeverityTier
+ORDER  BY MIN(DaysToExpiry);
+
+-- Actionable backlog by owner (<= 90 days), most urgent first.
+SELECT OwnerTeam,
+       COUNT(*)                                        AS Expiring,
+       MIN(DaysToExpiry)                               AS SoonestDays,
+       STRING_AGG(CONCAT(CommonName,' (',DaysToExpiry,'d)'), ', ')
+         WITHIN GROUP (ORDER BY DaysToExpiry)          AS Certificates
+FROM   dbo.vCertStatus
+WHERE  DaysToExpiry <= 90
+GROUP  BY OwnerTeam
+ORDER  BY SoonestDays;`},
+      {key:"fatigue",title:"Alert-Fatigue Reduction",lang:"sql",desc:"Tiering + suppression of already-notified certs — the query that decides who actually gets paged this run.",code:`-- Return ONLY the certs that should generate an alert this cycle.
+-- Rules: LOW/OK are never alerted; a cert alerted within the suppression
+-- window at the SAME tier is skipped; escalation to a higher tier always fires.
+DECLARE @SuppressDays INT = 3;
+
+WITH ranked AS (   -- most recent notification per cert
+    SELECT CertId, SeverityTier AS LastTier, NotifiedAtUtc,
+           ROW_NUMBER() OVER (PARTITION BY CertId ORDER BY NotifiedAtUtc DESC) AS rn
+    FROM   dbo.CertNotification
+)
+SELECT s.CertId, s.CommonName, s.OwnerTeam, s.DaysToExpiry, s.SeverityTier,
+       CASE s.SeverityTier
+            WHEN 'CRITICAL' THEN 'Page'
+            WHEN 'HIGH'     THEN 'ServiceNow'
+            ELSE 'Digest' END AS Channel
+FROM   dbo.vCertStatus s
+LEFT   JOIN ranked r ON r.CertId = s.CertId AND r.rn = 1
+WHERE  s.SeverityTier IN ('CRITICAL','HIGH','MEDIUM')          -- tiering: drop LOW/OK noise
+  AND (
+        r.CertId IS NULL                                       -- never notified -> alert
+     OR DATEDIFF(DAY, r.NotifiedAtUtc, SYSUTCDATETIME()) >= @SuppressDays  -- window elapsed
+     OR r.LastTier <> s.SeverityTier                           -- escalated -> always alert
+      )
+ORDER  BY CASE s.SeverityTier WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 ELSE 2 END,
+         s.DaysToExpiry;`},
+    ];
+
+    const splunkCode=[
+      {key:"search",title:"SPL Search",lang:"spl",desc:"Classify the indexed inventory by lead time and surface the actionable backlog.",code:`index=cert_inventory sourcetype=cert:status
+| eval days_to_expiry = round((strptime(not_after,"%Y-%m-%dT%H:%M:%S") - now())/86400)
+| eval severity = case(
+      days_to_expiry <= 7,  "CRITICAL",
+      days_to_expiry <= 14, "HIGH",
+      days_to_expiry <= 30, "MEDIUM",
+      days_to_expiry <= 90, "LOW",
+      true(),               "OK")
+| where severity != "OK"
+| stats count AS certs,
+        min(days_to_expiry) AS soonest_days,
+        values(common_name)  AS certificates
+        BY owner_team, severity
+| sort 0 soonest_days`},
+      {key:"alert",title:"Saved Search / Alert",lang:"conf",desc:"savedsearches.conf — a scheduled, tiered alert that only fires on CRITICAL/HIGH and dedups by certificate.",code:`# savedsearches.conf
+[Certificate Expiry - Tiered Alert]
+search = index=cert_inventory sourcetype=cert:status \\
+  | eval days_to_expiry = round((strptime(not_after,"%Y-%m-%dT%H:%M:%S") - now())/86400) \\
+  | eval severity = case(days_to_expiry<=7,"CRITICAL", days_to_expiry<=14,"HIGH", \\
+                         days_to_expiry<=30,"MEDIUM", true(),"OK") \\
+  | where severity IN ("CRITICAL","HIGH") \\
+  | dedup thumbprint
+dispatch.earliest_time = -5m@m
+dispatch.latest_time   = now
+cron_schedule = 0 6 * * *          # daily 06:00 - one considered alert, not a per-scan flood
+counttype = number of events
+relation  = greater than
+quantity  = 0
+# Route by tier: page on CRITICAL, ticket on HIGH
+action.pagerduty = 1
+action.pagerduty.condition = search severity="CRITICAL"
+action.servicenow = 1
+alert.suppress = 1
+alert.suppress.period = 24h        # throttle: at most one alert per cert per day
+alert.suppress.fields = thumbprint`},
+      {key:"dashboard",title:"Dashboard Panel",lang:"xml",desc:"Simple XML dashboard panel: estate severity breakdown feeding the operations pane.",code:`<dashboard>
+  <label>Certificate Expiry Overview</label>
+  <row>
+    <panel>
+      <title>Certificates by Severity Tier</title>
+      <chart>
+        <search>
+          <query>
+            index=cert_inventory sourcetype=cert:status
+            | eval d = round((strptime(not_after,"%Y-%m-%dT%H:%M:%S")-now())/86400)
+            | eval severity = case(d&lt;=7,"CRITICAL", d&lt;=14,"HIGH",
+                                    d&lt;=30,"MEDIUM", d&lt;=90,"LOW", true(),"OK")
+            | stats count by severity
+          </query>
+          <earliest>-15m</earliest>
+        </search>
+        <option name="charting.chart">pie</option>
+      </chart>
+    </panel>
+  </row>
+</dashboard>`},
+    ];
+
+    const iacCode=[
+      {key:"cfn",title:"AWS CloudFormation",lang:"yaml",desc:"EventBridge schedule + Lambda that flags ACM certificates nearing expiry to SNS.",code:`# acm-expiry-checker.yaml - scheduled ACM expiry check
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  ExpiryCheckFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 60
+      Role: !GetAtt FnRole.Arn
+      Environment:
+        Variables: { TOPIC_ARN: !Ref AlertTopic, THRESHOLD_DAYS: '30' }
+      Code:
+        ZipFile: |
+          import boto3, os, datetime as dt
+          acm, sns = boto3.client('acm'), boto3.client('sns')
+          def handler(event, ctx):
+              limit = int(os.environ['THRESHOLD_DAYS'])
+              soon = []
+              for c in acm.list_certificates()['CertificateSummaryList']:
+                  d = acm.describe_certificate(CertificateArn=c['CertificateArn'])['Certificate']
+                  if 'NotAfter' not in d: continue
+                  days = (d['NotAfter'] - dt.datetime.now(dt.timezone.utc)).days
+                  if days <= limit:
+                      soon.append(f"{d['DomainName']} expires in {days}d")
+              if soon:
+                  sns.publish(TopicArn=os.environ['TOPIC_ARN'],
+                              Subject='ACM certificates expiring soon',
+                              Message='\\n'.join(soon))
+  AlertTopic:
+    Type: AWS::SNS::Topic
+  DailyRule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: 'cron(0 6 * * ? *)'   # daily 06:00 UTC
+      Targets: [{ Arn: !GetAtt ExpiryCheckFn.Arn, Id: acmCheck }]
+  AllowEvents:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ExpiryCheckFn
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt DailyRule.Arn`},
+      {key:"bicep",title:"Azure Bicep",lang:"bicep",desc:"Automation Account + daily schedule running a runbook that checks Key Vault certificate expiry.",code:`// keyvault-expiry.bicep - daily Key Vault cert expiry check
+param location string = resourceGroup().location
+param keyVaultName string
+
+resource automation 'Microsoft.Automation/automationAccounts@2023-11-01' = {
+  name: 'aa-cert-monitor'
+  location: location
+  properties: { sku: { name: 'Basic' } }
+  identity: { type: 'SystemAssigned' }
+}
+
+resource runbook 'Microsoft.Automation/automationAccounts/runbooks@2023-11-01' = {
+  parent: automation
+  name: 'Check-KeyVaultCertExpiry'
+  location: location
+  properties: {
+    runbookType: 'PowerShell72'
+    // Runbook body (abbreviated) authenticates with the account's managed identity, then:
+    //   Get-AzKeyVaultCertificate -VaultName $env:KV |
+    //     ForEach-Object { $days = ($_.Expires - (Get-Date)).Days
+    //       if ($days -le 30) { Write-Output "$($_.Name) expires in $days d" } }
+    // Output is forwarded to a Log Analytics workspace / action group.
+    description: 'Flags Key Vault certs within 30 days of expiry'
+  }
+}
+
+resource schedule 'Microsoft.Automation/automationAccounts/schedules@2023-11-01' = {
+  parent: automation
+  name: 'daily-0600'
+  properties: {
+    frequency: 'Day'
+    interval: 1
+    startTime: '2026-01-01T06:00:00Z'
+  }
+}
+// A jobSchedule (omitted) binds the runbook to the schedule and passes keyVaultName.`},
+      {key:"gcp",title:"GCP",lang:"hcl",desc:"Cloud Scheduler + Cloud Function (Terraform) that lists Certificate Manager certs and reports those nearing expiry.",code:`# gcp-cert-expiry.tf - Cloud Scheduler triggers an expiry-check Function
+resource "google_cloudfunctions2_function" "cert_check" {
+  name     = "cert-expiry-check"
+  location = "us-central1"
+  build_config {
+    runtime     = "python312"
+    entry_point = "check"
+    source { storage_source { bucket = google_storage_bucket.src.name
+                              object = google_storage_bucket_object.zip.name } }
+  }
+  service_config { available_memory = "256M"; timeout_seconds = 120 }
+}
+
+resource "google_cloud_scheduler_job" "daily" {
+  name      = "cert-expiry-daily"
+  schedule  = "0 6 * * *"          # daily 06:00
+  time_zone = "Etc/UTC"
+  http_target {
+    uri         = google_cloudfunctions2_function.cert_check.service_config[0].uri
+    http_method = "POST"
+    oidc_token { service_account_email = google_service_account.sched.email }
+  }
+}
+
+# main.py (Function): list managed certs, publish expiring ones to Pub/Sub
+#   from google.cloud import certificate_manager_v1 as cm
+#   client = cm.CertificateManagerClient()
+#   for c in client.list_certificates(parent="projects/acme/locations/global"):
+#       days = (c.expire_time - datetime.now(timezone.utc)).days
+#       if days <= 30: publish(f"{c.name} expires in {days}d")`},
+    ];
+
+    const steps=[
+      ["1","Discovery","Enumerate every certificate across on-prem cert stores, IIS/web bindings, a remote TLS host list, and cloud providers (ACM, Key Vault, GCP). Nothing is monitored that isn't first discovered."],
+      ["2","Inventory","Write each cert to the MS SQL system of record, keyed by thumbprint, so the same cert served on many hosts collapses to one tracked asset."],
+      ["3","Scan","On a schedule, recompute days-to-expiry for every active cert and refresh LastScanned. This is the raw signal — and the source of the old noise."],
+      ["4","Tier by severity","Combine days-to-expiry with business criticality to assign CRITICAL / HIGH / MEDIUM / LOW / OK. Tiering alone removes the bulk of non-actionable alerts."],
+      ["5","Suppress duplicates","Skip any cert already alerted at the same tier inside the suppression window. Escalation to a higher tier always breaks suppression."],
+      ["6","Route by tier","Send each surviving alert to exactly one channel: page on CRITICAL, ticket on HIGH, digest on MEDIUM. LOW/OK stay on the dashboard only."],
+      ["7","Escalate","If a CRITICAL/HIGH alert isn't acknowledged within its SLA, escalate to the owner's manager and the on-call lead."],
+      ["8","Renew","The owning team renews or rotates the certificate — manually, via ACME/certbot, or via cloud auto-rotation."],
+      ["9","Verify","The next scan confirms the new NotAfter date and clears the alert. Unverified renewals stay open, so nothing silently falls through."],
+    ];
+
+    const funnel=[
+      {label:"Raw scan signals",sub:"every active cert, every run",val:3180,color:"#6f7f9c"},
+      {label:"After tiering (drop LOW/OK)",sub:"non-actionable removed",val:412,color:"#fbbf24"},
+      {label:"After suppression window",sub:"duplicate re-alerts removed",val:118,color:"#fb923c"},
+      {label:"Actioned alerts routed",sub:"paged / ticketed / digested",val:47,color:"#4ade80"},
+    ];
+
+    const reports=[
+      {kind:"excel",title:"Excel Expiry Dashboard",file:"cert-expiry-dashboard.xlsx",desc:"A weekly workbook refreshed from the MS SQL inventory. Used in the operations review and shared with service owners.",points:[
+        "Summary sheet: estate size, counts by severity tier, and expired count with a 30/60/90-day trend line.",
+        "Owner sheet: a pivot of expiring certs by team with soonest-days and conditional-format severity coloring.",
+        "Detail sheet: full inventory with slicers for source, issuer, and tier; red/amber/green cells drive the eye to what's urgent.",
+        "Exec summary: a single tile row (Critical / High / Expired / % auto-renew) for the leadership readout.",
+      ]},
+      {kind:"csv",title:"Certificate Inventory CSV",file:"cert_inventory_20260728.csv",desc:"Exported nightly from MS SQL for archival and downstream tooling. Stable header, one row per certificate.",csv:{
+        head:["common_name","source","issuer","not_after","days_to_expiry","severity_tier","owner"],
+        rows:[
+          ["api.acme-corp.example","AWS ACM","Amazon RSA 2048 M02","2026-07-30","2","CRITICAL","Platform"],
+          ["legacy-app.acme-corp.example","Internal PKI","ACME Legacy CA","2026-07-24","-4","CRITICAL","Legacy Apps"],
+          ["www.acme-corp.example","DigiCert","DigiCert TLS RSA 2020","2026-08-05","8","HIGH","Web"],
+          ["mail.acme-corp.example","Let's Encrypt","Let's Encrypt R3","2026-08-20","23","MEDIUM","Messaging"],
+          ["cdn.acme-corp.example","GCP","Google Trust Services WE1","2026-10-30","94","OK","Platform"],
+        ]}},
+    ];
+
+    const outcomes=[
+      ["Certificate Discovery at Scale","Enumerating certificates across Windows stores, IIS/web bindings, remote TLS endpoints, and three cloud providers — the foundation of an accurate estate."],
+      ["Cross-Platform Automation","Writing the same expiry logic in PowerShell, Python, and openssl so discovery runs anywhere: Windows servers, Linux/containers, and CI."],
+      ["Inventory Data Modeling","Designing a thumbprint-keyed MS SQL schema with a notification ledger and a computed status view that make reporting and suppression trivial."],
+      ["Alert-Fatigue Engineering","Turning a per-scan firehose into a handful of actionable alerts through tiering, a suppression window, and escalation-aware dedup."],
+      ["Detection & Dashboards (Splunk)","Indexing the inventory into Splunk, classifying by lead time in SPL, and running scheduled, throttled, tier-routed alerts feeding a single dashboard."],
+      ["Multi-Cloud Certificate Ops","Discovering and monitoring cloud-managed certs (ACM, Key Vault, GCP) with lightweight, scheduled IaC instead of manual console checks."],
+      ["Executive & Operational Reporting","Rolling raw scan data into an Excel dashboard and a nightly CSV that serve both the ops queue and the leadership readout."],
+      ["Outage Prevention as a Process","Codifying discovery → tier → route → renew → verify so renewals are confirmed, not assumed — the difference between monitoring and prevention."],
+    ];
+
+    // ── renders ──
+    document.getElementById('stats').innerHTML=stats.map(s=>`<div class="stat"><span class="num${s.a?' accent':''}">${s.n}</span><span class="lbl">${s.l}</span></div>`).join('');
+
+    document.getElementById('env').innerHTML=`<div class="company-head"><div class="company-logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div><div><h3>${esc(env.name)}</h3><p class="company-tag">${esc(env.tag)}</p></div></div><div class="company-details">${env.details.map(([k,v])=>`<div class="di"><span class="dk">${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div><div class="svc-strip">${env.services.map(s=>`<span class="svc-badge">${esc(s)}</span>`).join('')}</div>`;
+
+    // architecture svg
+    (function(){
+      const box=(x,y,w,h,fill,stroke)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
+      const txt=(x,y,t,o={})=>`<text x="${x}" y="${y}" fill="${o.fill||'#eaf0fb'}" font-size="${o.size||12}" font-family="var(--sans)" text-anchor="${o.anchor||'middle'}" font-weight="${o.weight||500}">${esc(t)}</text>`;
+      const arrow=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#ah)"/>`;
+      let s=`<svg viewBox="0 0 900 320" width="900" height="320" role="img" aria-label="Certificate monitoring pipeline architecture">
+      <defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#58a6ff"/></marker></defs>`;
+      // Column 1: sources
+      s+=txt(110,26,'SOURCES',{fill:'#58a6ff',size:11,weight:700});
+      const src=[['On-prem: Win stores / IIS',52],['Remote TLS host list',96],['AWS ACM',140],['Azure Key Vault',184],['GCP managed certs',228]];
+      src.forEach(([t,y])=>{s+=box(20,y,180,32,'rgba(88,166,255,0.06)','rgba(120,160,220,0.35)')+txt(110,y+20,t,{size:11});});
+      // Column 2: scanners
+      s+=txt(360,26,'SCANNERS',{fill:'#58a6ff',size:11,weight:700});
+      s+=box(280,96,160,44,'rgba(124,196,255,0.08)','rgba(120,160,220,0.45)')+txt(360,116,'PowerShell',{size:12,weight:600})+txt(360,132,'stores + IIS + upsert',{size:10,fill:'#a9b7cf'});
+      s+=box(280,150,160,44,'rgba(124,196,255,0.08)','rgba(120,160,220,0.45)')+txt(360,170,'Python / openssl',{size:12,weight:600})+txt(360,186,'TLS scan + dedup',{size:10,fill:'#a9b7cf'});
+      // arrows sources -> scanners
+      src.forEach(([,y])=>{s+=arrow(200,y+16,278,y<120?118:172);});
+      // Column 3: SQL
+      s+=txt(600,26,'INVENTORY',{fill:'#58a6ff',size:11,weight:700});
+      s+=box(530,120,140,60,'rgba(74,222,128,0.08)','rgba(74,222,128,0.4)')+txt(600,146,'MS SQL',{size:13,weight:700})+txt(600,164,'system of record',{size:10,fill:'#a9b7cf'});
+      s+=arrow(440,118,528,140);s+=arrow(440,172,528,160);
+      // Column 4: Splunk + routing + reports
+      s+=txt(810,26,'DETECT / ROUTE / REPORT',{fill:'#58a6ff',size:11,weight:700});
+      s+=box(730,60,150,42,'rgba(251,146,60,0.08)','rgba(251,146,60,0.4)')+txt(805,78,'Splunk',{size:12,weight:600})+txt(805,94,'dashboards + alerts',{size:10,fill:'#a9b7cf'});
+      s+=box(730,118,150,42,'rgba(248,113,113,0.08)','rgba(248,113,113,0.4)')+txt(805,136,'Tiered notify',{size:12,weight:600})+txt(805,152,'page / ticket / digest',{size:10,fill:'#a9b7cf'});
+      s+=box(730,176,150,42,'rgba(88,166,255,0.08)','rgba(120,160,220,0.4)')+txt(805,194,'Excel / Exec report',{size:12,weight:600})+txt(805,210,'weekly + nightly CSV',{size:10,fill:'#a9b7cf'});
+      s+=arrow(670,140,728,81);s+=arrow(670,150,728,139);s+=arrow(670,160,728,197);
+      s+=`</svg>`;
+      document.getElementById('arch').innerHTML=s+`<p class="arch-cap">Discovery → inventory → detection → tiered routing → reporting. Cloud-managed certs (ACM, Key Vault, GCP) are pulled directly; on-prem and remote endpoints are scanned by PowerShell and Python.</p>`;
+    })();
+
+    document.getElementById('tiers').innerHTML=tiers.map(t=>`<div class="tier-card"><div class="tier-h"><span class="sev ${sevClass[t.id]}">${t.id}</span><span class="svc" style="font-family:var(--mono)">${esc(t.window)}</span></div><h5>${esc(t.chan)}</h5><p>${esc(t.desc)}</p></div>`).join('');
+
+    // cert inventory table
+    let cf='all';
+    const filtersEl=document.getElementById('filters'),cb=document.getElementById('cert-body');
+    const counts=certs.reduce((a,c)=>{a[c.tier]=(a[c.tier]||0)+1;return a;},{});
+    function renderFilters(){
+      const order=['all','CRITICAL','HIGH','MEDIUM','LOW','OK'];
+      filtersEl.innerHTML=`<span class="fl">Severity tier:</span>`+order.map(v=>{const n=v==='all'?certs.length:(counts[v]||0);const lbl=v==='all'?'All':v.charAt(0)+v.slice(1).toLowerCase();return `<button class="fbtn ${cf===v?'active':''}" data-t="${v}">${lbl} (${n})</button>`;}).join('');
+    }
+    function renderCerts(){
+      const rows=(cf==='all'?certs:certs.filter(c=>c.tier===cf)).slice().sort((a,b)=>a.days-b.days);
+      cb.innerHTML=rows.map(c=>`<tr class="row-main" data-id="${esc(c.cn)}"><td class="cname">${esc(c.cn)}</td><td><span class="src-badge">${esc(c.src)}</span><div class="svc">${esc(c.host)}</div></td><td class="svc">${esc(c.issuer)}</td><td class="dte">${esc(c.expiry)}</td><td class="dte" style="color:${c.days<=7?'#fca5a5':c.days<=14?'#fdba74':c.days<=30?'#fcd34d':'#86efac'}">${c.days}</td><td><span class="sev ${sevClass[c.tier]}">${c.tier}</span></td><td class="svc">${esc(c.owner)}</td><td class="exp-cell">▾</td></tr>
+      <tr class="detail-row" data-d="${esc(c.cn)}" style="display:none"><td colspan="8"><div class="exp">
+        <div class="exp-grid"><div><b>Subject Alternative Names</b><p><code>${esc(c.sans)}</code></p></div><div><b>Key &amp; Serial</b><p><code>${esc(c.key)}</code> · serial <code>${esc(c.serial)}</code></p></div></div>
+        <div class="exp-grid"><div><b>Last Scanned</b><p>${esc(c.lastScan)}</p></div><div><b>Notification Status</b><p>${esc(c.notif)}</p></div></div>
+        <div><b>Remediation</b><p>${esc(c.rem)}</p></div>
+      </div></td></tr>`).join('');
+    }
+    filtersEl.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){cf=b.dataset.t;renderFilters();renderCerts();}});
+    cb.addEventListener('click',e=>{const row=e.target.closest('.row-main');if(!row)return;const d=cb.querySelector(`[data-d="${CSS.escape(row.dataset.id)}"]`);if(d)d.style.display=d.style.display==='none'?'table-row':'none';});
+    renderFilters();renderCerts();
+
+    // generic code-tab renderer
+    function codeTabs(tabsId,panelId,data){
+      let i=0;const t=document.getElementById(tabsId),p=document.getElementById(panelId);
+      function render(){t.innerHTML=data.map((c,j)=>`<button class="tab ${j===i?'active':''}" data-i="${j}">${esc(c.title)}</button>`).join('');const c=data[i];p.innerHTML=`<div class="panel-meta"><span class="panel-tag">${esc(c.lang)}</span><span class="panel-desc">${esc(c.desc)}</span></div><pre class="code">${codeHtml(c.code)}</pre>`;}
+      t.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){i=+b.dataset.i;render();}});render();
+    }
+    codeTabs('scan-tabs','scan-panel',scanCode);
+    codeTabs('sql-tabs','sql-panel',sqlCode);
+    codeTabs('splunk-tabs','splunk-panel',splunkCode);
+    codeTabs('iac-tabs','iac-panel',iacCode);
+
+    document.getElementById('steps').innerHTML=steps.map(([n,t,d])=>`<div class="step"><div class="step-num">${n}</div><div class="step-body"><h5>${esc(t)}</h5><p>${esc(d)}</p></div></div>`).join('');
+
+    // funnel svg
+    (function(){
+      const max=funnel[0].val,W=760,H=funnel.length*64+20,bh=44;
+      let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Alert reduction funnel">`;
+      funnel.forEach((f,i)=>{
+        const w=Math.max(120,(f.val/max)*W*0.9),x=(W-w)/2,y=i*64+8;
+        s+=`<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="8" fill="${f.color}22" stroke="${f.color}" stroke-width="1.3"/>`;
+        s+=`<text x="${W/2}" y="${y+20}" text-anchor="middle" fill="#eaf0fb" font-size="13" font-weight="700" font-family="var(--sans)">${f.val.toLocaleString()} — ${esc(f.label)}</text>`;
+        s+=`<text x="${W/2}" y="${y+36}" text-anchor="middle" fill="#a9b7cf" font-size="10.5" font-family="var(--sans)">${esc(f.sub)}</text>`;
+        if(i<funnel.length-1)s+=`<line x1="${W/2}" y1="${y+bh}" x2="${W/2}" y2="${y+64+8}" stroke="#6f7f9c" stroke-width="1.4" marker-end="url(#fa)"/>`;
+      });
+      s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Alert reduction funnel"><defs><marker id="fa" markerWidth="8" markerHeight="8" refX="4" refY="6" orient="auto"><path d="M0,0 L8,0 L4,6 Z" fill="#6f7f9c"/></marker></defs>`+s.slice(s.indexOf('>')+1);
+      document.getElementById('funnel').innerHTML=s+`<p class="funnel-cap">Illustrative single-cycle reduction: ~3,180 raw scan signals collapse to 47 routed, actionable alerts — roughly a 74% cut once LOW/OK tiers and duplicate re-alerts are removed.</p>`;
+    })();
+
+    document.getElementById('reports').innerHTML=reports.map(r=>{
+      const icon=r.kind==='excel'
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 12h10M7 8h10M7 16h6"/></svg>`;
+      let body=r.points?`<ul class="rlist">${r.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:'';
+      if(r.csv){body=`<div class="csv-wrap"><table class="csv"><thead><tr>${r.csv.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.csv.rows.map(row=>`<tr>${row.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
+      return `<div class="out"><h4>${icon}${esc(r.title)}</h4><div class="fname">${esc(r.file)}</div><p>${esc(r.desc)}</p>${body}</div>`;
+    }).join('');
+
+    document.getElementById('outcomes').innerHTML=outcomes.map(([t,d])=>`<div class="oc"><h4>${esc(t)}</h4><p>${esc(d)}</p></div>`).join('');
+
+    document.getElementById('foot').innerHTML=`This is an illustrative certificate-monitoring project provided as a reusable work-sample template; the hosts, certificates, owners, and metrics are <strong>fictional</strong> and included only to demonstrate methodology and deliverables — the outcomes are illustrative samples, not verified production metrics. TLS certificate management practices reference <a href="https://csrc.nist.gov/pubs/sp/1800/16/final" target="_blank" rel="noopener noreferrer">NIST SP 1800-16 (Securing Web Transactions: TLS Server Certificate Management)</a> and <a href="https://cabforum.org/working-groups/server/baseline-requirements/" target="_blank" rel="noopener noreferrer">CA/Browser Forum Baseline Requirements</a>.`;
+  </script>
+</body>
+</html>
