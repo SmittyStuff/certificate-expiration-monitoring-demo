@@ -30,7 +30,7 @@ TLS certificate management practices reference **NIST SP 1800-16** and the
 
 ## 🔗 Live demo
 
-**https://itnet-steven-smith.github.io/certificate-expiration-monitoring-demo/**
+**https://steven-smith-itnet.github.io/certificate-expiration-monitoring-demo/**
 
 ## About
 
